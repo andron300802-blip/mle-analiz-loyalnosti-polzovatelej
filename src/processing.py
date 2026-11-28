@@ -199,6 +199,8 @@ class DataProcessor:
         for segment in segments:
             df_profile_segment = df_user_profile.groupby(segment).agg(
                 users_count=("user_id", "count"),
+                users_share=('user_id', lambda x: (x.count() / 
+                                 df_user_profile.shape[0])),
                 users_count_ge_two=("is_two", "sum"),
                 retention=("is_two", "mean")
             ).sort_values('users_count', ascending=False)
