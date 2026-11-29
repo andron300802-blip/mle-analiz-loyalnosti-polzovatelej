@@ -39,13 +39,13 @@
 
 ## Инструкция по запуску
 
-1. Клонирование по SSH и перейти в его корневую папку:
+### 1. Клонирование по SSH и перейти в его корневую папку:
 
 ```bash
 git clone git@github.com:andron300802-blip/mle-analiz-loyalnosti-polzovatelej.git
 cd mle-analiz-loyalnosti-polzovatelej
 ```
-2. Создание и активация виртуального окружения:
+### 2. Создание и активация виртуального окружения:
 
 **Linux (Bash)**
 
@@ -61,19 +61,40 @@ py -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
-3. Установка зависимостей:
+### 3. Установка зависимостей:
 
 ```bash
-python -m pip install pandas matplotlib seaborn phik sqlalchemy psycopg2-binary python-dotenv
+python -m pip install -r requirements.txt
 ```
 
-4. Папка дата:
+### 4. Папка data:
 
-Загрузить в `data/` два файла:
-- `yandex_afisha_data.csv` - выгрузка заказов из базы данных Яндекс Афиши
-- `final_tickets_tenge_df.csv` - данные о курсе валют (казахстанский тенге к рублю)
+Загрузить в `data/` файл о курсе валют CSV:
+- `final_tickets_tenge_df.csv` - данные о курсе валют (казахстанский тенге к рублю) 
 
-5. Запуск приложения:
+Примечание - CSV-файл `yandex_afisha_data.csv` формируется при исполнении файла `main.py`. SQL-запрос можно при необходимости заменить в `exporty_data.py` по пути `src/exporty_data.py`
+
+### 5. Параметры подключения к базе данных:
+
+Клонировать шаблон `.env.example`
+
+**Linux (Bash)**
+
+```bash
+cp .env.example .env
+```
+
+**Windows (PowerShell)**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+В файле `.env` заменить параметры на имеющиеся для подключения к базе данных.
+
+Хранить реальные учётные данные только в локальном `.env`. Файл `.env` исключён из Git через `.gitignore`, а `.env.example` остаётся шаблоном
+
+6. Запуск приложения:
 
 ```bash
 python main.py

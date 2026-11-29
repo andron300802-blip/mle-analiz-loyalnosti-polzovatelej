@@ -1,14 +1,28 @@
-DataProcessor - класс
+## `src/processing.py`
 
-load_data_yandex("path\yandex_afisha_data.csv") - чтение файла "yandex_afisha_data.csv"
-load_data_rates("path\final_tickets_tenge_df.csv") - чтение файла "final_tickets_tenge_df.csv"
+### Класс: `DataProcessor`
+Загружает данные о заказах и курсах валют, выполняет предобработку, формирует профили пользователей и выводит результаты анализа в терминал.
 
-preprocessing(data_yandex, data_rates) - предобработка данных yandex_afisha_data
-- data_yandex - данные о заказах;
-- data_rates - данные о курсе валюты (тенге к рублю);
+При создании объекта `DataProcessor` передаются два пути:
+- `yandex_afisha_data.csv` - путь к CSV с заказами, `data/yandex_afisha_data.csv`
+- `final_tickets_tenge_df.csv` - путь к CSV с курсами тенге к рублю, например `data/final_tickets_tenge_df.csv`
+Примечание - CSV-файлы хранить в папке `data`
 
-user_profile(data_preprocessing) - создание профиля пользователя
-- data_preprocessing - обработанный датафрейм в preprocessing()
 
-profile_analysis(profile) - анализ и отчет
-- profile - созданный в user_profile() профиль
+Методы:
+- **`load_data_yandex()`** - читает CSV с закзами, преобразует столбцы `order_dt` и `order_ts` в формат даты и времени, возвращает датафрейм
+- **`load_data_rates()`** - читает CSV с курсами валют, преобразует столбец `data` в формат даты, возвращает датафрейм.
+
+- **`preprocessing(df, df_kzt_to_rub)`** - принимает датафрейм заказов `df` и датафрейм курсов `df_kzt_to_rub`. Пересчитывает выручку в рубли, приводит типы данных и удаляет дубликаты. Возвращает очищенный датафрейм заказов.
+
+- **`user_profile(data_preprocessing)`** - принимает очищенный датафрейм заказов. Формирует одну строку на пользователя, рассчитывает показатели покупок и выручки, добавляет характеристики первого заказа и признак повторной покупки. Возвращает датафрейм профилей после фильтрации.
+
+- **`profile_analysis(profile)`** - принимает датафрейм профилей, рассчитывает долю повторных покупок по сегментам, сравнивает группы по гипотезам и проводит корреляционный анализ. Выводит результаты в терминал.
+
+
+## `src/export_data.py`
+
+Функция:  
+- **export_orders(path)**
+Подключается к базе данных SQL с параметрами из файла `.env`,
+выполняет SQL-запрос и сохраняет выгрузку заказов в CSV по указанному пути  
