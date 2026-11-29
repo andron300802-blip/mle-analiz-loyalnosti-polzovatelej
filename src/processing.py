@@ -10,15 +10,17 @@ class DataProcessor:
         self.yandex_data_path = yandex_data_path
         self.kz_ru_path = kz_ru_path
 
+
     # Чтение - Яндекс Афиша
     def load_data_yandex(self):
         df = pd.read_csv(
             self.yandex_data_path,
             parse_dates=["order_dt", "order_ts"]
         )
-        print("Загружен файл 'yandex_afisha_data.csv'")
-        print(f"Рармером: {df.shape}", end='\n\n')
+        print("\nЗагружен файл -'yandex_afisha_data.csv'")
+        print(f"Рармер данных: {df.shape}", end='\n\n')
         return df
+
 
     # Чтение - курс тенге к рублю
     def load_data_rates(self):
@@ -26,12 +28,14 @@ class DataProcessor:
             self.kz_ru_path,
             parse_dates=['data']
         )
-        print("Загружен файл 'final_tickets_tenge_df.csv'")
-        print(f"Рармером: {df_kzt_to_rub.shape}", end='\n\n')
+        print("\nЗагружен файл - 'final_tickets_tenge_df.csv'")
+        print(f"Рармер данных: {df_kzt_to_rub.shape}", end='\n\n')
         return df_kzt_to_rub
+
 
     # Предобработка
     def preprocessing(self, df, df_kzt_to_rub):
+        print("\nОтчет о обработке данных\n")
         df_size = df.shape
         # 1
         # Новый столбце `revenue_rub` в `df`. Содержит выручку в рублях
@@ -76,6 +80,7 @@ class DataProcessor:
         print(f"Размер выборки до / после: {df_size} / {df.shape}", end='\n\n')
 
         return df
+
 
     # Профиль пользователей
     def user_profile(self, df):
@@ -179,19 +184,22 @@ class DataProcessor:
         ]
 
         # Вывод
-        print("Создан профиль содержащий колонки:")
+        print("\nСоздан профиль содержащий колонки:")
         for k, v in sort_colomn.items():
             print('- ', k, v)
-        print("Размер профилей:", df_user_profile.shape)
+        print("Размер:", df_user_profile.shape)
         print(f"Уникальных пользователей - {df_user_profile['user_id'].nunique()}")
         print(f"Доля пользователей с повторной покупкой - "
               f"{df_user_profile['is_two'].mean():.2%}", end="\n\n")
 
         return df_user_profile
 
+
     # Анализ
     def profile_analysis(self, df_user_profile):
-        print('\nИсследование данных:\n')
+        print('\nОтчет о данных:\n')
+        
+        # Гипотезы
         print('1) Данные о сегментах:')
         segments = ['first_event_type', 'first_device', 'first_region']
         percent_format = {"retention": "{:.2%}".format}
@@ -210,18 +218,31 @@ class DataProcessor:
 
         # Вывод по гипотезам
         print('\n2) Вывод по гипотезам:')
+
+        # Гипотеза 1
         print("Гипотеза 1:")
         print("""Тип мероприятия влияет на вероятность возврата на Яндекс Афишу: 
 пользователи, которые совершили первый заказ на спортивные мероприятия, 
 совершают повторный заказ чаще, чем пользователи, оформившие свой первый заказ на концерты.""")
-        
+
+        share_of_concert = df_user_profile.loc[
+            df_user_profile["first_event_type"] == "концерты", "is_two"
+        ].mean()
+        share_of_sport = df_user_profile.loc[
+            df_user_profile["first_event_type"] == "спорт", "is_two"
+        ].mean()
+
         print("\nДоля повторных покупок по типу первого мероприятия:")
         print(
-            "Концерты — 62,83%\n"
-            "Спортивные мероприятия — 56,43%\n\n"
-            "Гипотеза 1 не подтвердилась на исследуемой выборке.\n"
+            f"Концерты - {share_of_concert:.2%}",
+            f"Спортивные мероприятия - {share_of_sport:.2%}", sep="\n", end="\n\n"
         )
+        if share_of_concert >= share_of_sport:
+            print(f"Гипотеза 1 не подтвердилась в исследуемой выборке.\n")
+        else:
+            print(f"Гипотеза 1 подтвердилась в исследуемой выборке.\n")
 
+        # Гипотеза 2
         print("Гипотеза 2:")
         print("""В регионах, где больше всего пользователей посещают мероприятия, 
 выше доля повторных заказов, чем в менее активных регионах.\n""")
@@ -238,7 +259,12 @@ class DataProcessor:
         print(f"Средняя доля вернувшихся в остальных регионах - "
             f"{df_user_profile.loc[~is_top_region, 'is_two'].mean():.2%}")
 
-        print("\nГипотеза 2 подтвердилась на исследуемой выборке.\n")
+        if df_user_profile.loc[is_top_region, 'is_two'].mean()\
+            <= df_user_profile.loc[~is_top_region, 'is_two'].mean():
+            print(f"\nГипотеза 2 не подтвердилась в исследуемой выборке.\n")
+        else:
+            print(f"\nГипотеза 2 подтвердилась в исследуемой выборке.\n")
+
 
         # Средняя выручка с билета
         print('\n3) Средняя выручка с билета:')
@@ -251,23 +277,30 @@ class DataProcessor:
             df_user_profile['is_two'] == 1, 'avg_revenue_per_tickets'
         ].dropna()
 
-        
-        print(pd.concat([users_nreturn.describe(), 
-                        users_return.describe()], 
-                        axis=1,
-                        keys=['Один заказ', 'Несколько заказов']))
+        avg_revenue_per_ticket_desctibe_for_group = pd.concat(
+            [users_nreturn.describe(), 
+            users_return.describe()], 
+            axis=1,
+            keys=['Один заказ', 'Несколько заказов']
+        )
 
+        print(avg_revenue_per_ticket_desctibe_for_group)
+
+        
         # Вывод по выручке с билета
         print('\nВывод о средней выручке с билета:')
-        print("""Графики различаются разбросом значений и положением пика: 
-Пик (один заказ) - близко к нулю;
-Центральные значения (один заказ) - 58-303 руб.;
-Медиана (один заказ) - 193 руб.;
+        print("Графики различаются разбросом значений и положением пика:")
+        print("- Один заказ:")
+        print("  Центральные значения (50%) - ",
+              users_nreturn.quantile(0.25).round(2), "-", 
+              users_nreturn.quantile(0.75).round(2), "руб.")
+        print("  Медиана - ", users_nreturn.quantile(0.50).round(2), "руб.")
+        print("- Несколько заказов:")
+        print("  Центральные значения (50%) - ",
+                users_return.quantile(0.25).round(2), "-", 
+                users_return.quantile(0.75).round(2), "руб.")
+        print("  Медиана - ", users_return.quantile(0.50).round(2), "руб.")
 
-Пик (несколько заказов) -примерно 200 рублей;
-Центральные значения (несколько заказов) - 109-278 руб.;
-Медиана (несколько заказов) - 201 руб.;
-""")
 
         # День недели первой покупки
         print('\n4) Влияние дня недели первой покупки:')
@@ -280,17 +313,28 @@ class DataProcessor:
             'Пятница', 'Суббота', 'Воскресенье',])
 
         print(df_segment_week)
+        
+        # Вывод влияния деня недели первой покупки
+        print('\nВывод влияния деня недели первой покупки:')
 
-        # Вывод влияния день недели первой покупки
-        print('Вывод влияния день недели первой покупки:')
-        print("""
-Больше всего первых заказов (3328 профилей) - суббота;
-Больше всего повторный заказ (2086 профилей) - суббота;
-Топ долей повторных покупок:
-    суббота - 63,60%;
-    понедельник - 63,87%;
-Общая доля по всей выборке с двумя и более заказами - 61,44%
-""")
+        print("Самый популярный день недели первых заказов среди пользователей",
+                f"({df_segment_week['users_count'].max()} профилей) - ",
+                *df_segment_week[df_segment_week['users_count'] ==
+                                df_segment_week['users_count'].max()].index.tolist(), ";"
+        )
+        print("Самый популярный первых заказов пользователей с несколькими покупками",
+                f"({df_segment_week['users_count_mult_order'].max()} профилей) - ",
+                *df_segment_week[df_segment_week['users_count_mult_order'] ==
+                df_segment_week['users_count_mult_order'].max()].index.tolist(), ";"
+        )
+        print("Два дня с наибольшей долей повторных покупателей")
+        for day, value in (df_segment_week["share_users_mult_order"].nlargest(2)).items():
+            print(f"- {day} - {value:.4f}")
+        print('Общая доля по всей выборке с двумя и более заказами', 
+              f"{df_user_profile['is_two'].mean():.4f}")
+
+        
+
         # Корреляционный анализ количества покупок и признаков пользователя
         print('\n5) Корреляционный анализ количества покупок и признаков пользователя:')
 
@@ -317,14 +361,22 @@ class DataProcessor:
 
         # Связь между признаками профиля пользователя и числом заказов
         print('\nВывод о связи между признаками профиля пользователя и числом заказов:')
-        print("""
-После разбиение заказов на интервалы связь (по убыванию) числа заказов с:
-    - средним интервалом между заказами - 0,43;
-    - средней выручкой с заказа - 0,28;
-    - средней выручкой с билета - 0,17;
-характеристиками первого заказа:
-    - регионом мероприятия - 0,098;
-    - устройством - 0,043;
-    - днем недели заказа - 0,029;
-    - типом меропртиятия - 0,026;
-""")
+        print(
+            f"После разбиение заказов на интервалы связь (по убыванию) числа заказов с:",
+            f"  - средним интервалом между заказами - "
+            f"{corr_matrix_order_bins.loc['avg_time_between_order', 'order_bins']:.2%}",
+            f"  - средней выручкой с заказа - "
+            f"{corr_matrix_order_bins.loc['avg_revenue_per_orders', 'order_bins']:.2%}",
+            f"  - средней выручкой с билета - "
+            f"{corr_matrix_order_bins.loc['avg_revenue_per_tickets', 'order_bins']:.2%}",
+            f"характеристиками первого заказа:",
+            f"  - регионом мероприятия - "
+            f"{corr_matrix_order_bins.loc['first_region', 'order_bins']:.2%}",
+            f"  - устройством - "
+            f"{corr_matrix_order_bins.loc['first_device', 'order_bins']:.2%}",
+            f"  - днем недели заказа - "
+            f"{corr_matrix_order_bins.loc['first_event_type', 'order_bins']:.2%}",
+            f"  - типом меропртиятия - "
+            f"{corr_matrix_order_bins.loc['day_of_the_week', 'order_bins']:.2%}",
+            sep="\n"
+        )
